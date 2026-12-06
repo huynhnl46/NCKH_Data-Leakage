@@ -95,18 +95,43 @@ report.to_html("reports/leakage_report.html")
 - Mục tiêu đề xuất trước thực nghiệm: Recall ≥ 80%, FPR ≤ 20%. Đây là mục tiêu, không phải kết quả đã đạt.
 - Lỗi do chính nhóm cài đặt có thể dễ phát hiện hơn lỗi thực tế, nên kết quả chỉ phản ánh điều kiện thử nghiệm có kiểm soát.
 
-## 7. Cấu trúc thư mục (dự kiến)
+## 7. Cấu trúc thư mục
 
 ```text
 NCKH_Data-Leakage/
 ├── data/
 │   ├── raw/                  # dữ liệu gốc (không đưa lên nếu giấy phép không cho phép)
 │   └── processed/
-├── notebooks/                # baseline S0, kịch bản S1–S4, phân tích kết quả
-├── src/leakage_audit/        # mã nguồn công cụ (checks, scenarios, report)
-├── tests/                    # unit test
-├── reports/                  # results.csv, báo cáo HTML/Excel
-├── docs/                     # Data Card, checklist
+├── docs/
+│   ├── 01_project_overview.md
+│   ├── 02_methodology.md
+│   ├── 03_data_card.md
+│   ├── 04_data_leakage_checklist.md
+│   ├── 05_experimental_design.md
+│   └── 06_user_guide.md
+├── notebooks/
+│   ├── 01_data_exploration.ipynb
+│   ├── 02_baseline_S0.ipynb
+│   ├── 03_scenario_S1.ipynb  # S1–S4: Preprocessing, Duplicate, Target/Feature, Group
+│   ├── 04_scenario_S2.ipynb
+│   ├── 05_scenario_S3.ipynb
+│   ├── 06_scenario_S4.ipynb
+│   └── 07_result_analysis.ipynb
+├── reports/
+│   └── figures/              # biểu đồ; results.csv và báo cáo HTML/Excel lưu tại reports/
+├── src/leakage_audit/
+│   ├── __init__.py
+│   ├── checks.py             # 4 hàm kiểm tra
+│   ├── metrics.py
+│   ├── report.py
+│   ├── scenarios.py          # tạo kịch bản S1–S4
+│   └── utils.py
+├── tests/
+│   ├── test_checks.py
+│   ├── test_metrics.py
+│   └── test_scenarios.py
+├── .gitignore
+├── pytest.ini
 ├── requirements.txt
 └── README.md
 ```
@@ -119,6 +144,7 @@ cd NCKH_Data-Leakage
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
+pytest                           # chạy unit test (cấu hình trong pytest.ini)
 ```
 
 Seed, cấu hình và phiên bản thư viện được ghi lại cho từng lần chạy. Notebook phải chạy lại được từ đầu đến cuối. Lệnh tái lập một bước sẽ được bổ sung khi hoàn thiện.
