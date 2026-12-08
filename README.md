@@ -159,7 +159,7 @@ Checklist chi tiết sẽ nằm ở [`docs/04_data_leakage_checklist.md`](docs/0
 ### Giao diện sử dụng (bản thiết kế, chưa phải API cuối cùng)
 
 ```python
-from leakage_audit import audit        # audit() sẽ được bổ sung
+from leakage_audit import audit
 
 report = audit(
     train=train_df,
@@ -184,7 +184,8 @@ report.to_html("reports/leakage_report.html")
 | `check_group_overlap()` | Chưa cài đặt |
 | Hàm tạo kịch bản S1–S4 (`scenarios.py`) | Chưa cài đặt |
 | `evaluate_model()` (`metrics.py`) | Có Accuracy, Precision, Recall, F1; chưa có ROC-AUC |
-| `audit()`, báo cáo HTML/Excel, CLI | Chưa có |
+| `audit()`, `Status`, `CheckResult`, `AuditReport` (`audit.py`) | Có khung (tuần 1): chạy 4 phép kiểm tra; phép chưa cài đặt hoặc thiếu thông tin ghi `NOT_CHECKABLE`, không bao giờ tự ghi `PASS` |
+| Báo cáo HTML/Excel (`to_html`, `to_excel`), CLI | Chưa có (tuần 8) |
 | Notebook 01–07 | Mới là khung |
 
 ### Giới hạn
@@ -228,12 +229,14 @@ NCKH_Data-Leakage/
 │   └── figures/              # biểu đồ; results.csv và báo cáo HTML/Excel lưu tại reports/
 ├── src/leakage_audit/
 │   ├── __init__.py
+│   ├── audit.py              # audit(), Status, CheckResult, AuditReport
 │   ├── checks.py             # 4 hàm kiểm tra
 │   ├── metrics.py            # chỉ số đánh giá mô hình
 │   ├── report.py             # xuất báo cáo
 │   ├── scenarios.py          # tạo kịch bản S1–S4
 │   └── utils.py
 ├── tests/
+│   ├── test_audit.py
 │   ├── test_checks.py
 │   ├── test_metrics.py
 │   └── test_scenarios.py
