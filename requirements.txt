@@ -1,8 +1,18 @@
+# Lõi phân tích
 pandas
 numpy
+scipy
 scikit-learn
+# Trực quan hóa, notebook
 matplotlib
 seaborn
 jupyter
-pytest
+# Báo cáo: HTML (Jinja2), Excel (openpyxl), PDF (reportlab; WeasyPrint là phương án thay thế)
+jinja2
 openpyxl
+reportlab
+# Giao diện Web
+streamlit
+plotly
+# Kiểm thử
+pytest

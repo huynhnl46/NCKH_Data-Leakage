@@ -115,3 +115,13 @@ def test_report_export_not_implemented_yet(frames):
         report.to_html("reports/leakage_report.html")
     with pytest.raises(NotImplementedError):
         report.to_excel("reports/leakage_report.xlsx")
+
+
+def test_duplicate_details_are_machine_readable(frames):
+    train, test = frames
+    test = pd.concat([test, train.iloc[[0]]], ignore_index=True)
+    report = audit(train, test, target="pass")
+    dup = next(r for r in report.results if r.name == "check_duplicates")
+    assert dup.details["n_duplicates"] == 1
+    assert dup.details["duplicate_rate_test"] == pytest.approx(1 / 3)
+    assert report.to_dict()["results"][1]["details"]["n_duplicates"] == 1

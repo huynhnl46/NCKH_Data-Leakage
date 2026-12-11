@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "leakage-audit"
+version = "0.1.0"
+description = "Kiểm toán Data Leakage trong quy trình học máy trên dữ liệu dạng bảng (dự đoán kết quả học tập)"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "pandas",
+    "numpy",
+    "scipy",
+    "scikit-learn",
+    "jinja2",
+    "openpyxl",
+]
+
+[project.optional-dependencies]
+web = ["streamlit", "plotly"]
+pdf = ["reportlab"]
+dev = ["pytest"]
+
+[project.scripts]
+leakage-audit = "leakage_audit.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

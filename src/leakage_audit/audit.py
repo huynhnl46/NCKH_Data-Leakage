@@ -39,6 +39,7 @@ class CheckResult:
     evidence: str = ""  # bằng chứng hoặc lý do (kể cả lý do NOT_CHECKABLE)
     risk: str = ""  # mức độ rủi ro (sẽ định nghĩa ở các tuần sau)
     recommendation: str = ""  # gợi ý khắc phục
+    details: dict = field(default_factory=dict)  # số liệu máy đọc được (JSON hóa được)
 
 
 @dataclass
@@ -170,6 +171,7 @@ def audit(
                 "Duplicate",
                 Status.PASS,
                 "Không có bản ghi trùng giữa train và test",
+                details={"n_duplicates": 0, "duplicate_rate_test": 0.0},
             )
         )
     else:
@@ -182,6 +184,10 @@ def audit(
                 Status.WARNING,
                 f"{n_dup} bản ghi trùng giữa train và test",
                 recommendation="Kiểm tra và xử lý trùng lặp trước khi chia tập",
+                details={
+                    "n_duplicates": int(n_dup),
+                    "duplicate_rate_test": float(n_dup) / len(test) if len(test) else 0.0,
+                },
             )
         )
 
