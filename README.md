@@ -144,7 +144,7 @@ Checklist chi tiết: [`docs/04_data_leakage_checklist.md`](docs/04_data_leakage
 | **S4** Group | Random Split thay vì Group Split trên dữ liệu có nhiều bản ghi cùng Student ID | Đo lạc quan giả; thử `check_group_overlap()` |
 | **S1\*–S4\*** Sau khắc phục | Áp dụng đúng khuyến nghị kiểm toán, huấn luyện lại | Kiểm chứng đưa metric về gần S0 |
 
-- **Mô hình:** Logistic Regression, Random Forest. **Seed:** 10 random seed cố định.
+- **Mô hình:** Logistic Regression, Random Forest. **Seed:** 10 seed đánh giá cố định `(15, 23, 37, 42, 51, 79, 86, 91, 105, 117)`; seed hiệu chỉnh ngưỡng công cụ `(1, 2, 3, 4, 5)` tách riêng, không trùng seed đánh giá.
 - **Quy mô:** 3 dataset × 2 mô hình × 10 seed × 5 kịch bản = tối đa **300 lượt** cho S0–S4 (chưa kể nhánh khắc phục), điều chỉnh theo khả năng áp dụng Group ID của từng bộ dữ liệu.
 - **Kiểm soát:** giữ cố định siêu tham số, cấu trúc chia tập theo cùng danh sách seed và phiên bản thư viện; tách bạch dữ liệu thật và mô phỏng.
 - **Chỉ số mô hình:** Accuracy, Precision, Recall, F1-score, ROC-AUC.
@@ -152,6 +152,27 @@ Checklist chi tiết: [`docs/04_data_leakage_checklist.md`](docs/04_data_leakage
 - Không diễn giải mọi mức tăng metric là bằng chứng Leakage nếu chưa kiểm tra cơ chế.
 
 Chi tiết và định dạng trao đổi dữ liệu: [`docs/05_experimental_design.md`](docs/05_experimental_design.md).
+
+### Tái lập: seed và nhật ký kết quả
+
+```python
+from leakage_audit.seed import EVAL_SEEDS, CALIB_SEEDS, set_global_seed, spawn_seeds
+from leakage_audit.logger import make_run_id, save_log
+
+rid = make_run_id()                      # YYYYMMDD-HHMMSS_<git commit>
+for seed in EVAL_SEEDS:
+    set_global_seed(seed)
+    split_seed, model_seed, scenario_seed, group_seed = spawn_seeds(seed, 4)
+    ...                                  # chạy mô hình
+    save_log({"run_id": rid, "dataset": "697", "model": "rf", "scenario": "S0",
+              "branch": "before", "seed": seed, "accuracy": 0.91})
+```
+
+- Danh sách seed được chốt trước và **không đổi** sau khi đã thấy kết quả. Với cùng một seed, S0 và S1–S4 dùng chung cách chia tập gốc để so sánh ghép cặp có nghĩa.
+- Mỗi lượt chạy ghi một dòng vào `reports/results.csv` (chỉ thêm, không sửa tay) với các cột cố định: `run_id, timestamp, git_commit, dataset, model, scenario, branch, seed, split_strategy, n_train, n_test, accuracy, precision, recall, f1, roc_auc, fit_seconds, status, note`. Lượt chạy thất bại hoặc kịch bản không áp dụng được vẫn ghi một dòng với `status` (`failed`/`skipped`) và lý do trong `note`.
+- Không ghi dòng dữ liệu thô hay Student ID vào kết quả hoặc log. Log lớn (`reports/runs/`) không đưa lên Git. Ngày 31/01/2027 chốt `results.csv` bằng tag Git và chỉ phân tích trên bản chốt.
+
+Chi tiết: [`docs/07_reproducibility.md`](docs/07_reproducibility.md).
 
 ## 7. Hệ thống công cụ
 
@@ -217,6 +238,8 @@ Giao diện Web (Streamlit + Plotly) gồm 6 màn hình: tải dữ liệu và c
 | Kịch bản S1–S4 (`scenarios.py`) | Chưa cài đặt |
 | `evaluate_model()` (`metrics.py`) | Accuracy, Precision, Recall, F1; chưa có ROC-AUC |
 | CLI `leakage-audit` | Có: định dạng `text`, `json`; chưa có html, xlsx, pdf |
+| `seed.py` (`EVAL_SEEDS`, `CALIB_SEEDS`, `set_global_seed`, `spawn_seeds`) | Có, kèm test |
+| `logger.py` (`save_log`, `make_run_id`) ghi `reports/results.csv` | Có, kèm test; danh sách cột là đề xuất, cần nhóm chốt |
 | Báo cáo HTML/Excel/PDF | Chưa có |
 | Web Streamlit (`app/`) | Mới là khung 6 màn hình |
 | Notebook 01–07, `docs/` | Notebook còn trống; `docs/01–06` đã có nội dung theo đề cương |
@@ -256,7 +279,8 @@ NCKH_Data-Leakage/
 │   ├── 03_data_card.md
 │   ├── 04_data_leakage_checklist.md
 │   ├── 05_experimental_design.md
-│   └── 06_user_guide.md
+│   ├── 06_user_guide.md
+│   └── 07_reproducibility.md
 ├── notebooks/
 │   ├── 01_data_exploration.ipynb
 │   ├── 02_baseline_S0.ipynb
@@ -266,7 +290,8 @@ NCKH_Data-Leakage/
 │   ├── 06_scenario_S4.ipynb      # Group Leakage
 │   └── 07_result_analysis.ipynb
 ├── reports/
-│   └── figures/                  # biểu đồ; results.csv và báo cáo xuất ra lưu tại reports/
+│   ├── figures/                  # biểu đồ
+│   └── results.csv               # kết quả mỗi lượt chạy (log lớn: reports/runs/, không đưa lên Git)
 ├── scripts/                      # script đánh giá công cụ, tái lập kết quả
 ├── src/leakage_audit/
 │   ├── __init__.py
@@ -274,16 +299,20 @@ NCKH_Data-Leakage/
 │   ├── audit.py                  # audit(), Status, CheckResult, AuditReport
 │   ├── checks.py                 # 4 hàm kiểm tra
 │   ├── cli.py                    # lệnh leakage-audit
+│   ├── logger.py                 # ghi kết quả mỗi lượt chạy vào reports/results.csv
 │   ├── metrics.py                # chỉ số đánh giá mô hình
 │   ├── report.py                 # xuất báo cáo
 │   ├── scenarios.py              # tạo kịch bản S1–S4
+│   ├── seed.py                   # EVAL_SEEDS, CALIB_SEEDS, set_global_seed, spawn_seeds
 │   └── utils.py
 ├── tests/
 │   ├── test_audit.py
 │   ├── test_checks.py
 │   ├── test_cli.py
+│   ├── test_logger.py
 │   ├── test_metrics.py
-│   └── test_scenarios.py
+│   ├── test_scenarios.py
+│   └── test_seed.py
 ├── .gitignore
 ├── pyproject.toml
 ├── pytest.ini
@@ -347,7 +376,7 @@ Quy ước: mỗi thành viên làm trên nhánh riêng và hợp nhất qua pul
 
 - **Bản quyền dữ liệu:** chỉ dùng dữ liệu công khai có giấy phép rõ ràng (CC BY 4.0 trên UCI) và trích dẫn đầy đủ nguồn. Với pipeline công khai ở Mức B, tuân thủ giấy phép từng repo và chỉ công bố kết quả tổng hợp.
 - **Bảo mật:** không đưa dữ liệu cá nhân định danh vào mã nguồn hoặc báo cáo công khai; dữ liệu Mức A (nếu có) phải ẩn danh và có văn bản đồng ý.
-- **Tái lập:** lưu phiên bản dữ liệu, danh sách 10 seed, tệp cấu hình, phiên bản thư viện (`requirements.txt`) và hướng dẫn chạy lại toàn bộ kết quả.
+- **Tái lập:** lưu phiên bản dữ liệu, danh sách seed cố định (`EVAL_SEEDS`, `CALIB_SEEDS`), tệp cấu hình, phiên bản thư viện (`requirements.txt`) và hướng dẫn chạy lại toàn bộ kết quả.
 - **Minh bạch học thuật:** phân định rõ lỗi tự nhiên và dữ liệu cài cắm mô phỏng; công bố giới hạn của hệ thống; không coi `PASS` là bảo đảm tuyệt đối không có Data Leakage; báo cáo cả kết quả thuận lợi và không thuận lợi.
 - **Ẩn danh:** nếu thể lệ yêu cầu, kiểm tra README, notebook, metadata, URL và lịch sử commit trước khi nộp.
 - **Giấy phép mã nguồn:** chưa xác định. Cần chọn giấy phép (ví dụ MIT) trước khi công khai repository và kiểm tra điều kiện của từng dataset.

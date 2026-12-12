@@ -18,3 +18,6 @@ data/processed/*
 Thumbs.db
 .idea/
 .vscode/
+
+# Log chạy lớn (cất trên Drive); reports/results.csv vẫn được theo dõi
+reports/runs/
