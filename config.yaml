@@ -1,0 +1,28 @@
+# Cấu hình chung cho MỌI kịch bản (S0, S1–S4, S1*–S4*)
+# Không sửa giữa các kịch bản để bảo đảm so sánh ghép cặp công bằng.
+seeds: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]   # TODO: nhóm chốt danh sách 10 seed cuối cùng
+test_size: 0.2
+average: macro            # precision/recall/f1 khi nhãn > 2 lớp (nhãn 2 lớp tự dùng binary)
+
+output:
+  results_dir: reports/tables     # s0_runs.csv, table_s0_baseline.csv
+
+# path: file đã chuẩn hóa | target: cột nhãn
+# group_col: cột Group ID (null -> stratified split)
+# drop_cols: biến hậu nghiệm / định danh thô theo Data Dictionary + Prediction Time
+datasets:
+  uci697_dropout:
+    path: data/processed/uci697.csv
+    target: Target
+    group_col: null
+    drop_cols: []
+  uci856_performance:
+    path: data/processed/uci856.csv
+    target: GRADE
+    group_col: null
+    drop_cols: []
+  mathe_1031:
+    path: data/processed/mathe.csv
+    target: Type of Answer
+    group_col: Student ID
+    drop_cols: []
