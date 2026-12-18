@@ -5,7 +5,6 @@ Mã thoát: 0 = PASS; 1 = WARNING hoặc NOT_CHECKABLE; 2 = FAIL; 3 = lỗi đ�
 """
 
 import argparse
-import json
 import sys
 from typing import List, Optional
 
@@ -43,16 +42,19 @@ def main(argv: Optional[List[str]] = None) -> int:
         test = pd.read_csv(args.test)
         report = audit(train, test, target=args.target, group_col=args.group_col)
 
+        output = None
         if args.format == "text":
             output = report.summary()
         elif args.format == "json":
-            output = json.dumps(report.to_dict(), ensure_ascii=False, indent=2)
+            output = report.to_json()
         elif args.format == "html":
-            report.to_html(args.out or "leakage_report.html")
-            output = None
+            path = args.out or "leakage_report.html"
+            report.to_html(path)
+            print(f"Đã ghi báo cáo: {path}")
         elif args.format == "xlsx":
-            report.to_excel(args.out or "leakage_report.xlsx")
-            output = None
+            path = args.out or "leakage_report.xlsx"
+            report.to_excel(path)
+            print(f"Đã ghi báo cáo: {path}")
         else:
             raise NotImplementedError("Xuất PDF sẽ làm ở giai đoạn 6")
     except NotImplementedError as exc:
