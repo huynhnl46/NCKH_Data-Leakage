@@ -215,13 +215,15 @@ report = audit(
     pipeline=fitted_pipeline,    # tùy chọn
 )
 print(report.summary())
-report.to_dict()                 # JSON hóa được; to_html()/to_excel() sẽ bổ sung
+report.to_dict()                 # dict theo schema (docs/08_report_schema.md)
+report.to_html("report.html")    # báo cáo HTML; còn to_excel(), to_json()
 ```
 
 Dòng lệnh:
 
 ```bash
 leakage-audit --train train.csv --test test.csv --target pass --group-col student_id --format text
+leakage-audit --train train.csv --test test.csv --target pass --format html --out report.html   # hoặc xlsx, json
 ```
 
 Mã thoát: `0` PASS; `1` WARNING hoặc NOT_CHECKABLE; `2` FAIL; `3` lỗi đầu vào hoặc định dạng chưa hỗ trợ.
@@ -232,15 +234,16 @@ Giao diện Web (Streamlit + Plotly) gồm 6 màn hình: tải dữ liệu và c
 
 | Thành phần | Trạng thái |
 |---|---|
-| `audit()`, `Status`, `CheckResult` (có `details`), `AuditReport` | Có khung: chạy 4 phép kiểm tra; phép chưa cài đặt hoặc thiếu thông tin ghi `NOT_CHECKABLE` |
+| `audit()` và schema đầu ra (`schema.py`: `Status`, `Risk`, `CheckResult`, `AuditReport`) | Có: schema phiên bản 1.0 (`docs/08_report_schema.md`); chạy 4 phép kiểm tra, phép chưa cài đặt hoặc thiếu thông tin ghi `NOT_CHECKABLE` |
 | `check_duplicates()` | Có bản đầu (đếm bản ghi trùng); ngưỡng `WARNING` tạm thời, chưa hiệu chỉnh |
 | `check_preprocessing()`, `check_illegitimate_feature()`, `check_group_overlap()` | Chưa cài đặt |
 | Kịch bản S1–S4 (`scenarios.py`) | Chưa cài đặt |
 | `evaluate_model()` (`metrics.py`) | Accuracy, Precision, Recall, F1; chưa có ROC-AUC |
-| CLI `leakage-audit` | Có: định dạng `text`, `json`; chưa có html, xlsx, pdf |
+| CLI `leakage-audit` | Có: định dạng `text`, `json`, `html`, `xlsx`; chưa có `pdf` |
 | `seed.py` (`EVAL_SEEDS`, `CALIB_SEEDS`, `set_global_seed`, `spawn_seeds`) | Có, kèm test |
 | `logger.py` (`save_log`, `make_run_id`) ghi `reports/results.csv` | Có, kèm test; danh sách cột là đề xuất, cần nhóm chốt |
-| Báo cáo HTML/Excel/PDF | Chưa có |
+| Báo cáo HTML và Excel (`report.py`, `templates/report.html.j2`) | Có, kèm test; `details` và `recommendation` thật phụ thuộc các hàm kiểm tra chưa cài đặt |
+| Báo cáo PDF | Chưa có (giai đoạn 6) |
 | Web Streamlit (`app/`) | Mới là khung 6 màn hình |
 | Notebook 01–07, `docs/` | Notebook còn trống; `docs/01–06` đã có nội dung theo đề cương |
 
@@ -280,7 +283,8 @@ NCKH_Data-Leakage/
 │   ├── 04_data_leakage_checklist.md
 │   ├── 05_experimental_design.md
 │   ├── 06_user_guide.md
-│   └── 07_reproducibility.md
+│   ├── 07_reproducibility.md
+│   └── 08_report_schema.md
 ├── notebooks/
 │   ├── 01_data_exploration.ipynb
 │   ├── 02_baseline_S0.ipynb
@@ -296,14 +300,18 @@ NCKH_Data-Leakage/
 ├── src/leakage_audit/
 │   ├── __init__.py
 │   ├── __main__.py               # python -m leakage_audit
-│   ├── audit.py                  # audit(), Status, CheckResult, AuditReport
+│   ├── _version.py
+│   ├── audit.py                  # hàm audit()
 │   ├── checks.py                 # 4 hàm kiểm tra
 │   ├── cli.py                    # lệnh leakage-audit
 │   ├── logger.py                 # ghi kết quả mỗi lượt chạy vào reports/results.csv
 │   ├── metrics.py                # chỉ số đánh giá mô hình
-│   ├── report.py                 # xuất báo cáo
+│   ├── report.py                 # xuất báo cáo HTML, Excel
+│   ├── schema.py                 # schema đầu ra: Status, Risk, CheckResult, AuditReport
 │   ├── scenarios.py              # tạo kịch bản S1–S4
 │   ├── seed.py                   # EVAL_SEEDS, CALIB_SEEDS, set_global_seed, spawn_seeds
+│   ├── templates/
+│   │   └── report.html.j2        # mẫu báo cáo HTML (Jinja2)
 │   └── utils.py
 ├── tests/
 │   ├── test_audit.py
@@ -311,7 +319,9 @@ NCKH_Data-Leakage/
 │   ├── test_cli.py
 │   ├── test_logger.py
 │   ├── test_metrics.py
+│   ├── test_report.py
 │   ├── test_scenarios.py
+│   ├── test_schema.py
 │   └── test_seed.py
 ├── .gitignore
 ├── pyproject.toml
