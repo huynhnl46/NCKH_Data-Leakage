@@ -33,10 +33,18 @@ def test_json_output(csv_files, capsys):
     assert data["overall_status"] == "NOT_CHECKABLE"
 
 
+def test_html_and_xlsx_formats_write_files(csv_files, tmp_path, capsys):
+    tr, te = csv_files
+    html, xlsx = tmp_path / "r.html", tmp_path / "r.xlsx"
+    assert main(["--train", tr, "--test", te, "--target", "y", "--format", "html", "--out", str(html)]) == 1
+    assert main(["--train", tr, "--test", te, "--target", "y", "--format", "xlsx", "--out", str(xlsx)]) == 1
+    assert html.exists() and xlsx.exists()
+    assert "Đã ghi báo cáo" in capsys.readouterr().out
+
+
 def test_unsupported_format_returns_3(csv_files):
     tr, te = csv_files
     assert main(["--train", tr, "--test", te, "--target", "y", "--format", "pdf"]) == 3
-    assert main(["--train", tr, "--test", te, "--target", "y", "--format", "html"]) == 3
 
 
 def test_bad_input_returns_3(csv_files, tmp_path):
