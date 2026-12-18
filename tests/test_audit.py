@@ -108,13 +108,13 @@ def test_invalid_inputs(frames):
         audit([1, 2], test, target="pass")
 
 
-def test_report_export_not_implemented_yet(frames):
+def test_report_exports_work(frames, tmp_path):
     train, test = frames
     report = audit(train, test, target="pass")
-    with pytest.raises(NotImplementedError):
-        report.to_html("reports/leakage_report.html")
-    with pytest.raises(NotImplementedError):
-        report.to_excel("reports/leakage_report.xlsx")
+    html = report.to_html(str(tmp_path / "r.html"))
+    assert (tmp_path / "r.html").exists() and "check_duplicates" in html
+    report.to_excel(str(tmp_path / "r.xlsx"))
+    assert (tmp_path / "r.xlsx").exists()
 
 
 def test_duplicate_details_are_machine_readable(frames):
