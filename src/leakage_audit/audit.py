@@ -6,8 +6,6 @@
 - PASS chỉ có nghĩa là không phát hiện dấu hiệu trong phạm vi và thông tin được cung cấp.
 """
 
-from dataclasses import asdict, dataclass, field
-from enum import Enum
 from typing import Any, List, Optional
 
 import pandas as pd
@@ -18,74 +16,7 @@ from .checks import (
     check_illegitimate_feature,
     check_preprocessing,
 )
-
-
-class Status(str, Enum):
-    """Bốn trạng thái kết quả của một phép kiểm tra."""
-
-    PASS = "PASS"
-    WARNING = "WARNING"
-    FAIL = "FAIL"
-    NOT_CHECKABLE = "NOT_CHECKABLE"
-
-
-@dataclass
-class CheckResult:
-    """Kết quả của một phép kiểm tra."""
-
-    name: str  # tên hàm kiểm tra, ví dụ "check_duplicates"
-    leakage_type: str  # Preprocessing / Duplicate / Target/Feature / Group
-    status: Status
-    evidence: str = ""  # bằng chứng hoặc lý do (kể cả lý do NOT_CHECKABLE)
-    risk: str = ""  # mức độ rủi ro (sẽ định nghĩa ở các tuần sau)
-    recommendation: str = ""  # gợi ý khắc phục
-    details: dict = field(default_factory=dict)  # số liệu máy đọc được (JSON hóa được)
-
-
-@dataclass
-class AuditReport:
-    """Báo cáo tổng hợp kết quả của audit()."""
-
-    results: List[CheckResult] = field(default_factory=list)
-
-    @property
-    def overall_status(self) -> Status:
-        """Trạng thái tổng: FAIL > WARNING > NOT_CHECKABLE > PASS.
-
-        NOT_CHECKABLE đứng trên PASS vì chưa kiểm tra được thì chưa thể coi là sạch.
-        """
-        statuses = {r.status for r in self.results}
-        for s in (Status.FAIL, Status.WARNING, Status.NOT_CHECKABLE):
-            if s in statuses:
-                return s
-        return Status.PASS
-
-    def summary(self) -> str:
-        """Bảng tóm tắt dạng văn bản."""
-        lines = [f"{'Phép kiểm tra':<28}{'Dạng':<16}{'Trạng thái':<15}Bằng chứng"]
-        for r in self.results:
-            lines.append(
-                f"{r.name:<28}{r.leakage_type:<16}{r.status.value:<15}{r.evidence}"
-            )
-        lines.append(f"Tổng: {self.overall_status.value}")
-        return "\n".join(lines)
-
-    def __str__(self) -> str:
-        return self.summary()
-
-    def to_dict(self) -> dict:
-        return {
-            "overall_status": self.overall_status.value,
-            "results": [
-                {**asdict(r), "status": r.status.value} for r in self.results
-            ],
-        }
-
-    def to_html(self, path: str) -> None:
-        raise NotImplementedError("Báo cáo HTML sẽ làm ở tuần 8")
-
-    def to_excel(self, path: str) -> None:
-        raise NotImplementedError("Báo cáo Excel sẽ làm ở tuần 8")
+from .schema import AuditReport, CheckResult, Risk, Status  # noqa: F401 (re-export)
 
 
 def _not_implemented(name: str, leakage_type: str) -> CheckResult:
@@ -94,6 +25,7 @@ def _not_implemented(name: str, leakage_type: str) -> CheckResult:
         leakage_type=leakage_type,
         status=Status.NOT_CHECKABLE,
         evidence="Phép kiểm tra chưa được cài đặt",
+        recommendation="Chờ bản cài đặt của phép kiểm tra này hoặc rà soát thủ công theo checklist",
     )
 
 
@@ -148,6 +80,8 @@ def audit(
                 "Preprocessing",
                 Status.NOT_CHECKABLE,
                 "Không có pipeline hoặc log tiền xử lý",
+                recommendation="Cung cấp pipeline đã fit (hoặc log tiền xử lý) để kiểm tra",
+                missing_inputs=["pipeline"],
             )
         )
     else:
@@ -210,6 +144,8 @@ def audit(
                 "Group",
                 Status.NOT_CHECKABLE,
                 "Không có group_col (mã sinh viên/nhóm)",
+                recommendation="Cung cấp cột mã sinh viên/nhóm (group_col) để kiểm tra",
+                missing_inputs=["group_col"],
             )
         )
     else:
@@ -224,4 +160,12 @@ def audit(
             )
         )
 
-    return AuditReport(results=results)
+    inputs = {
+        "n_train": int(len(train)),
+        "n_test": int(len(test)),
+        "n_columns": int(train.shape[1]),
+        "target": target,
+        "group_col": group_col,
+        "has_pipeline": pipeline is not None,
+    }
+    return AuditReport(results=results, inputs=inputs)
