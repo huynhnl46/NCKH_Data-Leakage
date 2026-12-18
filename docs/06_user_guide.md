@@ -22,14 +22,15 @@ report = audit(train=train_df, test=test_df, target="pass",
 print(report.summary())
 print(report.to_dict())                    # JSON hóa được
 ```
-`to_html()` và `to_excel()` chưa có (giai đoạn 6).
+Xuất báo cáo: `report.to_json(path)`, `report.to_html(path)`, `report.to_excel(path)` (PDF chưa có, giai đoạn 6). Schema chi tiết: `docs/08_report_schema.md`.
 
 ## Dùng dòng lệnh
 ```bash
 leakage-audit --train train.csv --test test.csv --target pass --group-col student_id --format text
 leakage-audit --train train.csv --test test.csv --target pass --format json --out report.json
 ```
-Mã thoát: `0` PASS; `1` WARNING hoặc NOT_CHECKABLE; `2` FAIL; `3` lỗi đầu vào hoặc định dạng chưa hỗ trợ. Định dạng html, xlsx, pdf chưa có.
+Định dạng `--format`: `text`, `json`, `html`, `xlsx` (dùng `--out` để chọn tệp). `pdf` chưa có.
+Mã thoát: `0` PASS; `1` WARNING hoặc NOT_CHECKABLE; `2` FAIL; `3` lỗi đầu vào hoặc định dạng chưa hỗ trợ.
 
 ## Giao diện Web
 ```bash
