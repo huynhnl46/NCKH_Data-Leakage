@@ -27,3 +27,6 @@ leakage-audit = "leakage_audit.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+leakage_audit = ["templates/*.j2"]
