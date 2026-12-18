@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Báo cáo kiểm toán Data Leakage</title>
+<style>
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; margin: 2rem auto;
+         max-width: 980px; padding: 0 1rem; color: #1f2933; line-height: 1.5; }
+  h1 { font-size: 1.5rem; margin-bottom: .2rem; }
+  h2 { font-size: 1.15rem; margin-top: 2rem; border-bottom: 1px solid #d5dbe1; padding-bottom: .3rem; }
+  .meta { color: #52606d; font-size: .9rem; }
+  table { border-collapse: collapse; width: 100%; margin-top: .6rem; font-size: .93rem; }
+  th, td { border: 1px solid #d5dbe1; padding: .45rem .6rem; text-align: left; vertical-align: top; }
+  th { background: #eef2f7; }
+  .badge { display: inline-block; padding: .1rem .55rem; border-radius: 999px; color: #fff;
+           font-weight: 600; font-size: .85rem; white-space: nowrap; }
+  .PASS { background: #2e7d32; } .WARNING { background: #b26a00; }
+  .FAIL { background: #c62828; } .NOT_CHECKABLE { background: #546e7a; }
+  .chips span { margin-right: .8rem; }
+  .overall { font-size: 1.05rem; margin: .8rem 0; }
+  .notice { background: #f4f7fb; border-left: 4px solid #8aa4c8; padding: .6rem .9rem; margin: 1rem 0; }
+  details { margin: .5rem 0; } summary { cursor: pointer; font-weight: 600; }
+  pre { background: #f6f8fa; padding: .7rem; overflow-x: auto; font-size: .85rem; }
+  footer { margin-top: 2.5rem; color: #52606d; font-size: .85rem; }
+  @media print { details { display: block; } body { margin: 0; max-width: none; } }
+</style>
+</head>
+<body>
+<h1>Báo cáo kiểm toán Data Leakage</h1>
+<div class="meta">Tạo lúc {{ data.generated_at }} &middot; leakage_audit {{ data.tool_version }}
+  &middot; schema {{ data.schema_version }}</div>
+
+<p class="overall">Trạng thái tổng:
+  <span class="badge {{ data.overall_status }}">{{ data.overall_status }}</span></p>
+<div class="chips">
+  {% for status, n in data.counts.items() %}
+  <span><span class="badge {{ status }}">{{ status }}</span> {{ n }}</span>
+  {% endfor %}
+</div>
+
+<div class="notice">
+  <strong>Cách đọc kết quả.</strong> PASS không có nghĩa dữ liệu chắc chắn không có Data Leakage,
+  chỉ là không phát hiện dấu hiệu trong phạm vi và thông tin được cung cấp. NOT_CHECKABLE nghĩa là
+  thiếu thông tin để kiểm tra, không phải sạch.
+</div>
+
+<h2>Đầu vào</h2>
+<table>
+  {% for key, value in data.inputs.items() %}
+  <tr><th style="width:30%">{{ key }}</th><td>{{ value }}</td></tr>
+  {% endfor %}
+</table>
+
+<h2>Kết quả từng phép kiểm tra</h2>
+<table>
+  <tr><th>Phép kiểm tra</th><th>Dạng</th><th>Trạng thái</th><th>Rủi ro</th>
+      <th>Bằng chứng</th><th>Khuyến nghị</th></tr>
+  {% for r in results %}
+  <tr>
+    <td>{{ r.name }}</td>
+    <td>{{ r.leakage_type }}</td>
+    <td><span class="badge {{ r.status }}">{{ r.status }}</span></td>
+    <td>{{ r.risk }}</td>
+    <td>{{ r.evidence }}{% if r.missing_inputs %}<br><em>Thiếu đầu vào: {{ r.missing_inputs | join(", ") }}</em>{% endif %}</td>
+    <td>{{ r.recommendation }}</td>
+  </tr>
+  {% endfor %}
+</table>
+
+<h2>Chi tiết</h2>
+{% for r in results %}
+<details>
+  <summary>{{ r.name }} <span class="badge {{ r.status }}">{{ r.status }}</span></summary>
+  <pre>{{ r.details_json }}</pre>
+</details>
+{% endfor %}
+
+<h2>Ý nghĩa các trạng thái</h2>
+<table>
+  {% for status, meaning in legend %}
+  <tr><td style="width:20%"><span class="badge {{ status }}">{{ status }}</span></td><td>{{ meaning }}</td></tr>
+  {% endfor %}
+</table>
+
+<footer>Báo cáo không chứa dòng dữ liệu thô; chỉ gồm tên cột, số lượng, tỷ lệ và bằng chứng tổng hợp.</footer>
+</body>
+</html>
