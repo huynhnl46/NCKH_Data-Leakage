@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 """Pipeline chuẩn S0 (baseline sạch) và ghi nhận chỉ số.
 
 Quy tắc S0: loại biến không hợp lệ -> khử trùng lặp -> chia tập TRƯỚC ->
@@ -480,5 +479,4 @@ def run_all(cfg: dict, root: Path = Path(".")) -> tuple[pd.DataFrame, pd.DataFra
     summary = summarize(runs)
     runs.to_csv(res_dir / "s0_runs.csv", index=False, encoding="utf-8")
     summary.to_csv(res_dir / "table_s0_baseline.csv", index=False, encoding="utf-8")
->>>>>>> b63aeaf2a27097fae6a681d830938dbf892c234c
     return runs, summary, problems
